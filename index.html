@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>歧路旅人 · 素材查看器</title>
+<style>
+  :root{
+    --bg:#15171c; --bg2:#1c1f26; --bg3:#232730; --panel:#1a1d24;
+    --line:#2e333d; --txt:#e6e8ee; --mut:#8b91a0; --acc:#6ea8ff; --acc2:#8b7bf0;
+    --ok:#5fcf80; --warn:#f0b24b;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);
+    font:14px/1.5 system-ui,"Segoe UI","Microsoft YaHei",sans-serif}
+  a{color:var(--acc);text-decoration:none}
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+
+  /* layout */
+  #app{display:flex;flex-direction:column;height:100vh}
+  header.topbar{display:flex;align-items:center;gap:14px;padding:10px 16px;
+    background:var(--bg2);border-bottom:1px solid var(--line);flex:0 0 auto}
+  .brand{font-weight:600;font-size:15px;letter-spacing:.5px;white-space:nowrap}
+  .tabs{display:flex;gap:4px}
+  .tab{padding:7px 14px;border-radius:8px;color:var(--mut);font-weight:500}
+  .tab:hover{color:var(--txt);background:var(--bg3)}
+  .tab.active{background:var(--acc2);color:#fff}
+  .search{flex:1;display:flex;align-items:center;gap:8px;max-width:440px}
+  .search input{flex:1;background:var(--bg3);border:1px solid var(--line);color:var(--txt);
+    padding:7px 10px;border-radius:8px;outline:none}
+  .search input:focus{border-color:var(--acc)}
+  .stats{font-size:12px;color:var(--mut);white-space:nowrap}
+  .stats b{color:var(--txt)}
+
+  .body{flex:1 1 auto;display:flex;min-height:0}
+  /* main scroll area */
+  main{flex:1;overflow:auto;padding:16px 18px 90px}
+
+  /* breadcrumb + folder nav */
+  .crumb{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-bottom:10px}
+  .crumb .seg{padding:3px 8px;border-radius:6px;color:var(--mut)}
+  .crumb .seg:hover{background:var(--bg3);color:var(--txt)}
+  .crumb .sep{color:var(--line)}
+  .filterbar{display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+  .filterbar input{background:var(--bg3);border:1px solid var(--line);color:var(--txt);
+    padding:6px 10px;border-radius:7px;outline:none;width:230px}
+  .countpill{font-size:12px;color:var(--mut);background:var(--bg3);padding:4px 9px;border-radius:20px}
+  .countpill b{color:var(--txt)}
+
+  /* folder chips */
+  .folders{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:18px}
+  .chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;
+    background:var(--bg3);border:1px solid var(--line);color:var(--txt);font-size:13px}
+  .chip:hover{border-color:var(--acc);color:#fff}
+  .chip .ic{color:var(--warn)}
+  .chip .n{color:var(--mut);font-size:11px}
+
+  /* section grouping (audio) */
+  .group{margin-bottom:22px}
+  .group h3{margin:0 0 8px;font-size:13px;color:var(--acc);font-weight:600;
+    text-transform:uppercase;letter-spacing:.6px}
+
+  /* image grid */
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;
+    cursor:pointer;transition:border-color .15s,transform .1s}
+  .card:hover{border-color:var(--acc);transform:translateY(-1px)}
+  .card .thumb{width:100%;height:140px;background:repeating-conic-gradient(#20232b 0% 25%,#262a34 0% 50%) 50%/16px 16px;
+    display:flex;align-items:center;justify-content:center;overflow:hidden}
+  .card .thumb img{width:100%;height:100%;object-fit:contain;image-rendering:auto}
+  .card .meta{padding:7px 9px}
+  .card .fname{font-size:11.5px;color:var(--txt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .card .fsize{font-size:10.5px;color:var(--mut);margin-top:1px}
+
+  /* non-image file list */
+  .filelist{display:flex;flex-direction:column;gap:1px;background:var(--panel);
+    border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .filelist .row{display:flex;align-items:center;gap:10px;padding:8px 11px;border-bottom:1px solid var(--line)}
+  .filelist .row:last-child{border-bottom:0}
+  .filelist .row:hover{background:var(--bg3)}
+  .ext{font-size:10.5px;font-weight:600;color:#fff;background:var(--acc2);padding:2px 7px;border-radius:5px;min-width:42px;text-align:center}
+  .ext.mat{background:#cf6a8c} .ext.txt{background:#5a6473} .ext.pskx{background:#4aa6c0}
+  .ext.psk{background:#4aa6c0} .ext.psa{background:#c08a4a} .ext.ogg{background:#8b7bf0}
+  .row .nm{flex:1;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .row .sz{font-size:11px;color:var(--mut)}
+
+  /* audio tracks */
+  .tracks{display:flex;flex-direction:column;background:var(--panel);
+    border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .track{display:flex;align-items:center;gap:11px;padding:9px 12px;border-bottom:1px solid var(--line)}
+  .track:last-child{border-bottom:0}
+  .track:hover{background:var(--bg3)}
+  .track.playing{background:rgba(110,168,255,.12)}
+  .playbtn{width:30px;height:30px;border-radius:50%;background:var(--acc2);color:#fff;
+    display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+  .playbtn:hover{background:var(--acc)}
+  .playbtn svg{width:13px;height:13px;fill:#fff}
+  .track .nm{flex:1;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .track .sz{font-size:11px;color:var(--mut)}
+  .dl{color:var(--mut);font-size:11px;padding:3px 7px;border:1px solid var(--line);border-radius:6px}
+  .dl:hover{color:var(--txt);border-color:var(--acc)}
+
+  /* video */
+  .videowrap{max-width:1100px}
+  .videowrap video{width:100%;border-radius:10px;background:#000}
+  .videoinfo{margin-top:8px;color:var(--mut);font-size:13px}
+  .videoinfo b{color:var(--txt)}
+
+  /* player bar */
+  .playerbar{position:sticky;bottom:0;left:0;right:0;background:var(--bg2);
+    border-top:1px solid var(--line);padding:10px 16px;display:flex;align-items:center;gap:14px;
+    box-shadow:0 -6px 18px rgba(0,0,0,.25)}
+  .playerbar .now{flex:1;min-width:0}
+  .playerbar .title{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .playerbar .sub{font-size:11px;color:var(--mut)}
+  .playerbar audio{width:420px;max-width:46vw}
+  .ppbtn{width:38px;height:38px;border-radius:50%;background:var(--acc2);color:#fff;
+    display:flex;align-items:center;justify-content:center}
+  .ppbtn svg{width:15px;height:15px;fill:#fff}
+
+  /* lightbox */
+  #lightbox{position:fixed;inset:0;background:rgba(8,9,12,.92);display:none;
+    align-items:center;justify-content:center;z-index:50;padding:30px}
+  #lightbox.on{display:flex}
+  #lightbox img{max-width:100%;max-height:100%;object-fit:contain;image-rendering:auto}
+  #lightbox .lbinfo{position:absolute;bottom:18px;left:0;right:0;text-align:center;color:var(--mut);font-size:13px}
+  #lightbox .lbclose{position:absolute;top:18px;right:24px;font-size:28px;color:var(--mut)}
+  #lightbox .lbclose:hover{color:#fff}
+  #lightbox .lbnav{position:absolute;top:50%;transform:translateY(-50%);font-size:40px;color:var(--mut);
+    padding:14px 18px;user-select:none}
+  #lightbox .lbnav:hover{color:#fff}
+  #lightbox .lbprev{left:8px} #lightbox .lbnext{right:8px}
+
+  .empty{color:var(--mut);padding:40px 0;text-align:center}
+  .busy{color:var(--mut);padding:24px 0}
+  .hint{font-size:12px;color:var(--mut)}
+  .searchresults .res{padding:8px 11px;border-radius:8px;cursor:pointer}
+  .searchresults .res:hover{background:var(--bg3)}
+  .res .rp{font-size:11px;color:var(--mut)}
+  ::-webkit-scrollbar{width:11px;height:11px}
+  ::-webkit-scrollbar-thumb{background:#3a4050;border-radius:6px;border:2px solid var(--bg)}
+  ::-webkit-scrollbar-thumb:hover{background:#4a5163}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="brand">歧路旅人 · 素材查看器</div>
+    <div class="tabs">
+      <button class="tab" data-root="art">美术</button>
+      <button class="tab" data-root="audio">音频</button>
+      <button class="tab" data-root="video">视频</button>
+    </div>
+    <div class="search">
+      <input id="search" placeholder="搜索文件名（需先选分类）…" autocomplete="off">
+    </div>
+    <div class="stats" id="stats"></div>
+  </header>
+
+  <div class="body">
+    <main id="main"><div class="busy">加载中…</div></main>
+  </div>
+
+  <div class="playerbar" id="playerbar" style="display:none">
+    <button class="ppbtn" id="ppbtn" title="播放/暂停"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button>
+    <div class="now">
+      <div class="title" id="nowtitle">—</div>
+      <div class="sub" id="nowsub"></div>
+    </div>
+    <audio id="audio" controls></audio>
+  </div>
+</div>
+
+<div id="lightbox">
+  <button class="lbclose" id="lbclose">&times;</button>
+  <button class="lbnav lbprev" id="lbprev">&#8249;</button>
+  <img id="lbimg" alt="">
+  <button class="lbnav lbnext" id="lbnext">&#8250;</button>
+  <div class="lbinfo" id="lbinfo"></div>
+</div>
+
+<script>
+"use strict";
+const $ = (s)=>document.querySelector(s);
+const api = (p, params={}) => "/api/"+p+"?"+new URLSearchParams(params);
+
+const STATE = { root:"art", path:"", folderFilter:"", searching:false };
+let CURRENT = { folders:[], files:[], counts:{} };   // current listing
+let LIGHTBOX = [];   // image refs in current view
+let LIGHTBOX_IDX = -1;
+
+/* ---------- utils ---------- */
+function esc(s){ return s.replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function humanSize(n){
+  if(n==null) return "";
+  const u=["B","KB","MB","GB"]; let i=0; n=Number(n);
+  while(n>=1024 && i<u.length-1){ n/=1024; i++; }
+  return i? n.toFixed(1)+" "+u[i] : n+" B";
+}
+function joinPath(a,b){ return a? a+"/"+b : b; }
+function basename(p){ const i=p.lastIndexOf("/"); return i<0?p:p.slice(i+1); }
+function dirname(p){ const i=p.lastIndexOf("/"); return i<0?"":p.slice(0,i); }
+
+/* ---------- fetch helpers ---------- */
+async function browse(root, path){
+  const r = await fetch(api("browse",{root,p:path||""}));
+  if(!r.ok) throw new Error("browse "+r.status);
+  return r.json();
+}
+async function searchApi(root, path, q){
+  const r = await fetch(api("search",{root,p:path||"",q}));
+  if(!r.ok) throw new Error("search "+r.status);
+  return r.json();
+}
+
+/* ---------- render ---------- */
+async function loadStats(){
+  try{
+    const r = await fetch(api("stats")); if(!r.ok) return;
+    const j = await r.json();
+    const s = j[STATE.root];
+    $("#stats").innerHTML = s? `<b>${s.files.toLocaleString()}</b> 文件 · <b>${s.size}</b>` : "";
+  }catch(e){}
+}
+
+function renderBreadcrumb(){
+  const parts = STATE.path? STATE.path.split("/") : [];
+  let html = `<button class="seg" data-i="-1">${rootLabel(STATE.root)}</button>`;
+  let acc="";
+  parts.forEach((p,i)=>{ acc = joinPath(acc,p);
+    html += `<span class="sep">/</span><button class="seg" data-p="${esc(acc)}">${esc(p)}</button>`;
+  });
+  return html;
+}
+function rootLabel(r){ return {art:"美术素材",audio:"音频",video:"视频"}[r]; }
+
+function folderChips(folders){
+  const f = STATE.folderFilter.toLowerCase();
+  const list = f? folders.filter(x=>x.toLowerCase().includes(f)) : folders;
+  if(!folders.length) return "";
+  const filterInput = `<input id="folderfilter" placeholder="过滤 ${folders.length} 个子目录…" value="${esc(STATE.folderFilter)}">`;
+  const chips = list.map(name=>{
+    return `<button class="chip" data-dir="${esc(name)}"><span class="ic">▸</span>${esc(name)}</button>`;
+  }).join("");
+  return `<div class="filterbar">${filterInput}<span class="countpill"><b>${list.length}</b/${folders.length} 目录</span></div>
+          <div class="folders">${chips||'<span class="hint">无匹配目录</span>'}</div>`;
+}
+
+function renderArt(){
+  const imgs = CURRENT.files.filter(f=>isImg(f.t));
+  const others = CURRENT.files.filter(f=>!isImg(f.t));
+  let h = `<div class="crumb">${renderBreadcrumb()}</div>`;
+  h += folderChips(CURRENT.folders);
+  // counts
+  const cc = Object.entries(CURRENT.counts).sort((a,b)=>b[1]-a[1])
+    .map(([e,n])=>`<span class="countpill"><b>${n}</b> ${esc(e)||"无后缀"}</span>`).join("");
+  if(cc) h += `<div class="filterbar" style="margin-bottom:12px">${cc}</div>`;
+  if(imgs.length){
+    LIGHTBOX = imgs.map(f=>({p:joinPath(STATE.path,f.n), n:f.n, s:f.s}));
+    h += `<div class="grid">` + imgs.map((f,i)=>{
+      const src = api("thumb",{root:"art",p:joinPath(STATE.path,f.n)});
+      return `<div class="card" data-img="${i}">
+        <div class="thumb"><img loading="lazy" src="${src}" alt=""></div>
+        <div class="meta"><div class="fname" title="${esc(f.n)}">${esc(f.n)}</div>
+        <div class="fsize">${humanSize(f.s)}</div></div></div>`;
+    }).join("") + `</div>`;
+  }
+  if(others.length){
+    h += imgs.length? `<div class="filterbar" style="margin-top:18px"><span class="countpill">其他文件 <b>${others.length}</b></span></div>` : "";
+    h += `<div class="filelist" style="${imgs.length?'margin-top:0':''}">` + others.map(f=>{
+      const dl = api("file",{root:"art",p:joinPath(STATE.path,f.n)});
+      return `<div class="row"><span class="ext ${esc(f.t.slice(1))}">${esc(f.t.slice(1))||"?"}</span>
+        <span class="nm" title="${esc(f.n)}">${esc(f.n)}</span>
+        <span class="sz">${humanSize(f.s)}</span>
+        <a class="dl" href="${dl}" target="_blank">下载</a></div>`;
+    }).join("") + `</div>`;
+  }
+  if(!CURRENT.folders.length && !CURRENT.files.length)
+    h += `<div class="empty">空目录</div>`;
+  $("#main").innerHTML = h;
+  bindArt();
+}
+
+function isImg(t){ return [".tga",".png",".jpg",".jpeg",".bmp"].includes(t); }
+
+function bindArt(){
+  document.querySelectorAll(".chip[data-dir]").forEach(b=>{
+    b.onclick = ()=>{ STATE.path = joinPath(STATE.path, b.dataset.dir); STATE.folderFilter=""; navigate(); };
+  });
+  document.querySelectorAll(".crumb .seg").forEach(b=>{
+    b.onclick = ()=>{
+      if(b.dataset.i === "-1"){ STATE.path=""; }
+      else if(b.dataset.p!==undefined){ STATE.path = b.dataset.p; }
+      STATE.folderFilter=""; navigate();
+    };
+  });
+  const ff = $("#folderfilter");
+  if(ff) ff.oninput = (e)=>{ STATE.folderFilter = e.target.value; renderArt(); $("#folderfilter")?.focus(); };
+  document.querySelectorAll(".card[data-img]").forEach(c=>{
+    c.onclick = ()=> openLightbox(parseInt(c.dataset.img,10));
+  });
+}
+
+/* ---------- audio ---------- */
+function categorizeAudio(folders){
+  // top-level grouping for the audio root home view
+  const groups = {
+    "BGM 背景音乐": /^CueSheet_BGM$/,
+    "战斗语音 Battle": /^CueSheet_VO_Battle/,
+    "事件语音 Event": /^CueSheet_VO_Event/,
+    "剧情角色 Etc": /^CueSheet_VO_Etc/,
+    "通用 Common": /^CueSheet_VO_Common/,
+    "敌人 Enemy": /^CueSheet_VO_Enemy/,
+    "其他": /.*/,
+  };
+  const out = {}; Object.keys(groups).forEach(k=>out[k]=[]);
+  folders.forEach(f=>{
+    for(const k of Object.keys(groups)){ if(groups[k].test(f)){ out[k].push(f); break; } }
+  });
+  return Object.entries(out).filter(([_,v])=>v.length);
+}
+
+function renderAudio(){
+  let h = `<div class="crumb">${renderBreadcrumb()}</div>`;
+  // at audio root: show categorized groups instead of raw chips
+  if(STATE.path===""){
+    const groups = categorizeAudio(CURRENT.folders);
+    h += `<div class="filterbar"><span class="countpill"><b>${CURRENT.folders.length}</b> 个音频库</span></div>`;
+    groups.forEach(([title, list])=>{
+      h += `<div class="group"><h3>${esc(title)} · ${list.length}</h3><div class="folders">` +
+        list.map(name=>`<button class="chip" data-dir="${esc(name)}"><span class="ic">▸</span>${esc(name)}</button>`).join("") +
+        `</div></div>`;
+    });
+    $("#main").innerHTML = h;
+    document.querySelectorAll(".chip[data-dir]").forEach(b=>{
+      b.onclick = ()=>{ STATE.path = b.dataset.dir; navigate(); };
+    });
+    return;
+  }
+  // inside a cuesheet: list wav tracks
+  h += folderChips(CURRENT.folders);
+  const tracks = CURRENT.files.filter(f=>[".wav",".mp3",".ogg"].includes(f.t));
+  const others = CURRENT.files.filter(f=>![".wav",".mp3",".ogg"].includes(f.t));
+  if(tracks.length){
+    h += `<div class="filterbar"><span class="countpill"><b>${tracks.length}</b> 个音频</span></div>`;
+    h += `<div class="tracks">` + tracks.map((f,i)=>{
+      const src = api("file",{root:"audio",p:joinPath(STATE.path,f.n)});
+      return `<div class="track" data-track="${i}">
+        <button class="playbtn" title="播放"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button>
+        <span class="nm" title="${esc(f.n)}">${esc(f.n)}</span>
+        <span class="sz">${humanSize(f.s)}</span>
+        <a class="dl" href="${src}" download="${esc(f.n)}">下载</a>
+      </div>`;
+    }).join("") + `</div>`;
+    AUDIO_TRACKS = tracks.map(f=>({n:f.n, s:f.s, src:api("file",{root:"audio",p:joinPath(STATE.path,f.n)})}));
+  } else {
+    AUDIO_TRACKS = [];
+  }
+  if(others.length){
+    h += `<div class="filelist" style="margin-top:14px">` + others.map(f=>
+      `<div class="row"><span class="ext">${esc(f.t.slice(1))||"?"}</span>
+       <span class="nm">${esc(f.n)}</span><span class="sz">${humanSize(f.s)}</span></div>`
+    ).join("") + `</div>`;
+  }
+  if(!CURRENT.folders.length && !CURRENT.files.length) h += `<div class="empty">空</div>`;
+  $("#main").innerHTML = h;
+  bindAudio();
+}
+let AUDIO_TRACKS = [];
+function bindAudio(){
+  document.querySelectorAll(".chip[data-dir]").forEach(b=>{
+    b.onclick = ()=>{ STATE.path = joinPath(STATE.path, b.dataset.dir); STATE.folderFilter=""; navigate(); };
+  });
+  document.querySelectorAll(".crumb .seg").forEach(b=>{
+    b.onclick = ()=>{ STATE.path = b.dataset.i==="-1"?"":(b.dataset.p??STATE.path); STATE.folderFilter=""; navigate(); };
+  });
+  const ff=$("#folderfilter"); if(ff) ff.oninput=(e)=>{STATE.folderFilter=e.target.value; renderAudio(); $("#folderfilter")?.focus();};
+  document.querySelectorAll(".track").forEach(t=>{
+    t.onclick = (e)=>{
+      if(e.target.closest(".dl")) return;
+      const i = parseInt(t.dataset.track,10);
+      playAudio(i);
+    };
+  });
+}
+
+/* ---------- video ---------- */
+function renderVideo(){
+  let h = `<div class="crumb">${renderBreadcrumb()}</div>`;
+  h += folderChips(CURRENT.folders);
+  const vids = CURRENT.files.filter(f=>[".mp4",".mpg",".mpeg",".webm"].includes(f.t));
+  const others = CURRENT.files.filter(f=>![".mp4",".mpg",".mpeg",".webm"].includes(f.t));
+  vids.forEach(f=>{
+    const src = api("file",{root:"video",p:joinPath(STATE.path,f.n)});
+    const isMp4 = f.t===".mp4";
+    h += `<div class="videowrap" style="margin-bottom:26px">`;
+    if(isMp4){
+      h += `<video controls preload="metadata" src="${src}"></video>`;
+    } else {
+      h += `<div class="hint" style="margin-bottom:8px">.mpg 为无损 MPEG-1 归档，浏览器无法直接播放。可用 VLC/ffmpeg 打开，或下载后查看。推荐使用同目录的 .mp4 版本。</div>`;
+    }
+    h += `<div class="videoinfo"><b>${esc(f.n)}</b> · ${humanSize(f.s)} · ${esc(f.t)}
+      <a class="dl" style="margin-left:10px" href="${src}" download="${esc(f.n)}">下载原文件</a></div></div>`;
+  });
+  if(others.length){
+    h += `<div class="filelist">` + others.map(f=>
+      `<div class="row"><span class="ext">${esc(f.t.slice(1))||"?"}</span>
+       <span class="nm">${esc(f.n)}</span><span class="sz">${humanSize(f.s)}</span></div>`
+    ).join("") + `</div>`;
+  }
+  if(!vids.length && !CURRENT.folders.length && !CURRENT.files.length) h += `<div class="empty">空</div>`;
+  $("#main").innerHTML = h;
+  document.querySelectorAll(".chip[data-dir]").forEach(b=>{
+    b.onclick = ()=>{ STATE.path = joinPath(STATE.path, b.dataset.dir); STATE.folderFilter=""; navigate(); };
+  });
+  document.querySelectorAll(".crumb .seg").forEach(b=>{
+    b.onclick = ()=>{ STATE.path = b.dataset.i==="-1"?"":(b.dataset.p??STATE.path); STATE.folderFilter=""; navigate(); };
+  });
+}
+
+/* ---------- navigate ---------- */
+async function navigate(){
+  $("#main").innerHTML = `<div class="busy">加载中…</div>`;
+  try{
+    CURRENT = await browse(STATE.root, STATE.path);
+  }catch(e){
+    $("#main").innerHTML = `<div class="empty">加载失败：${esc(e.message)}</div>`; return;
+  }
+  (STATE.root==="art"?renderArt:STATE.root==="audio"?renderAudio:renderVideo)();
+}
+function switchRoot(r){
+  STATE.root = r; STATE.path=""; STATE.folderFilter=""; STATE.searching=false;
+  document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("active", t.dataset.root===r));
+  $("#search").placeholder = `搜索${rootLabel(r)}文件名…`;
+  loadStats(); navigate();
+}
+
+/* ---------- audio player ---------- */
+let AUDIO_IDX = -1;
+const audioEl = $("#audio");
+function playAudio(i){
+  if(i<0 || i>=AUDIO_TRACKS.length) return;
+  AUDIO_IDX = i;
+  const t = AUDIO_TRACKS[i];
+  audioEl.src = t.src; audioEl.play().catch(()=>{});
+  $("#nowtitle").textContent = t.n;
+  $("#nowsub").textContent = `${humanSize(t.s)} · ${i+1}/${AUDIO_TRACKS.length}`;
+  $("#playerbar").style.display = "flex";
+  document.querySelectorAll(".track").forEach((el,k)=>el.classList.toggle("playing",k===i));
+}
+audioEl.addEventListener("ended", ()=>{ if(AUDIO_IDX>=0 && AUDIO_IDX+1<AUDIO_TRACKS.length) playAudio(AUDIO_IDX+1); });
+$("#ppbtn").onclick = ()=>{ if(audioEl.paused) audioEl.play(); else audioEl.pause(); };
+
+/* ---------- lightbox ---------- */
+function openLightbox(i){
+  LIGHTBOX_IDX = i; updateLightbox(); $("#lightbox").classList.add("on");
+}
+function updateLightbox(){
+  const it = LIGHTBOX[LIGHTBOX_IDX]; if(!it) return;
+  $("#lbimg").src = api("img",{root:"art",p:it.p});
+  $("#lbinfo").textContent = `${it.n}  ·  ${humanSize(it.s)}  ·  ${LIGHTBOX_IDX+1}/${LIGHTBOX.length}`;
+}
+$("#lbclose").onclick = ()=> $("#lightbox").classList.remove("on");
+$("#lbprev").onclick = ()=>{ if(LIGHTBOX_IDX>0){LIGHTBOX_IDX--; updateLightbox();} };
+$("#lbnext").onclick = ()=>{ if(LIGHTBOX_IDX<LIGHTBOX.length-1){LIGHTBOX_IDX++; updateLightbox();} };
+document.addEventListener("keydown",(e)=>{
+  if(!$("#lightbox").classList.contains("on")) return;
+  if(e.key==="Escape") $("#lbclose").click();
+  else if(e.key==="ArrowLeft") $("#lbprev").click();
+  else if(e.key==="ArrowRight") $("#lbnext").click();
+});
+$("#lbimg").onclick = (e)=>{ if(e.target=== $("#lbimg")) $("#lbnext").click(); };
+
+/* ---------- search ---------- */
+let searchTimer;
+$("#search").oninput = (e)=>{
+  const q = e.target.value.trim();
+  clearTimeout(searchTimer);
+  if(!q){ STATE.searching=false; navigate(); return; }
+  STATE.searching = true;
+  searchTimer = setTimeout(()=> doSearch(q), 260);
+};
+async function doSearch(q){
+  $("#main").innerHTML = `<div class="busy">搜索 “${esc(q)}”…</div>`;
+  try{
+    const j = await searchApi(STATE.root, "", q);
+    const res = j.results||[];
+    if(!res.length){ $("#main").innerHTML = `<div class="empty">无结果</div>`; return; }
+    $("#main").innerHTML = `<div class="filterbar"><span class="countpill">在${rootLabel(STATE.root)}中找到 <b>${res.length}</b> 个结果${res.length>=500?"（最多显示500）":""}</span></div>
+      <div class="searchresults">` + res.map(r=>{
+        const openable = isImg(r.t) || STATE.root!=="art";
+        return `<div class="res" data-p="${esc(r.p)}" data-t="${esc(r.t)}">
+          <div><b>${esc(basename(r.p))}</b> <span class="hint">${humanSize(r.s)}</span></div>
+          <div class="rp">${esc(r.p)}</div></div>`;
+      }).join("") + `</div>`;
+    document.querySelectorAll(".res").forEach(el=>{
+      el.onclick = ()=>{
+        const p = el.dataset.p;
+        const t = el.dataset.t;
+        if(STATE.root==="art" && isImg(t)){
+          // open direct in lightbox
+          LIGHTBOX = [{p, n:basename(p), s:0}]; openLightbox(0);
+        } else {
+          // jump into the containing folder
+          STATE.path = dirname(p); navigate();
+        }
+      };
+    });
+  }catch(err){ $("#main").innerHTML = `<div class="empty">搜索失败：${esc(err.message)}</div>`; }
+}
+
+/* ---------- init ---------- */
+document.querySelectorAll(".tab").forEach(t=> t.onclick = ()=> switchRoot(t.dataset.root));
+switchRoot("art");
+</script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+# local thumb/full conversion cache for the dynamic viewer
+.cache/
+
+# python
+__pycache__/
+*.pyc
+
+# OS / editor
+.DS_Store
+Thumbs.db

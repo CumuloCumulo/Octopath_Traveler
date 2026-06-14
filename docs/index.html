@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>歧路旅人 · 素材画廊</title>
+<style>
+  :root{
+    --bg:#15171c; --bg2:#1c1f26; --bg3:#232730; --panel:#1a1d24;
+    --line:#2e333d; --txt:#e6e8ee; --mut:#8b91a0; --acc:#6ea8ff; --acc2:#8b7bf0;
+    --warn:#f0b24b;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%;background:var(--bg);color:var(--txt);
+    font:14px/1.5 system-ui,"Segoe UI","Microsoft YaHei",sans-serif}
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+  ::-webkit-scrollbar{width:11px;height:11px}
+  ::-webkit-scrollbar-thumb{background:#3a4050;border-radius:6px;border:2px solid var(--bg)}
+  ::-webkit-scrollbar-thumb:hover{background:#4a5163}
+
+  #app{max-width:1400px;margin:0 auto;padding:18px 22px 96px}
+  header.hero{display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;margin-bottom:6px}
+  .hero h1{margin:0;font-size:22px;font-weight:600;letter-spacing:.5px}
+  .hero .sub{color:var(--mut);font-size:13px}
+  .bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:14px 0 18px;
+    position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:10}
+  .tabs{display:flex;gap:4px;flex-wrap:wrap}
+  .tab{padding:7px 13px;border-radius:8px;color:var(--mut);font-weight:500;font-size:13px;
+    border:1px solid transparent}
+  .tab:hover{color:var(--txt);background:var(--bg3)}
+  .tab.active{background:var(--acc2);color:#fff}
+  .tab .n{opacity:.6;font-size:11px;margin-left:4px}
+  .search{flex:1;min-width:180px;max-width:360px;display:flex}
+  .search input{width:100%;background:var(--bg3);border:1px solid var(--line);color:var(--txt);
+    padding:7px 11px;border-radius:8px;outline:none}
+  .search input:focus{border-color:var(--acc)}
+  .info{color:var(--mut);font-size:12px}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:12px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;
+    cursor:pointer;transition:border-color .15s,transform .1s}
+  .card:hover{border-color:var(--acc);transform:translateY(-1px)}
+  .card .thumb{width:100%;height:160px;background:repeating-conic-gradient(#20232b 0% 25%,#262a34 0% 50%) 50%/16px 16px;
+    display:flex;align-items:center;justify-content:center;overflow:hidden}
+  .card .thumb img{width:100%;height:100%;object-fit:contain}
+  .card .meta{padding:7px 9px}
+  .card .fname{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .card .fdim{font-size:10.5px;color:var(--mut);margin-top:1px}
+
+  .tracks{display:flex;flex-direction:column;background:var(--panel);
+    border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .track{display:flex;align-items:center;gap:12px;padding:10px 13px;border-bottom:1px solid var(--line)}
+  .track:last-child{border-bottom:0}
+  .track:hover{background:var(--bg3)}
+  .track.playing{background:rgba(110,168,255,.13)}
+  .playbtn{width:32px;height:32px;border-radius:50%;background:var(--acc2);color:#fff;
+    display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+  .playbtn:hover{background:var(--acc)}
+  .playbtn svg{width:14px;height:14px;fill:#fff}
+  .track .nm{flex:1;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .track .idx{color:var(--mut);font-size:12px;min-width:34px}
+
+  .videowrap{max-width:1000px}
+  .videowrap video{width:100%;border-radius:10px;background:#000}
+  .videoinfo{margin-top:8px;color:var(--mut);font-size:13px}
+
+  .playerbar{position:fixed;bottom:0;left:0;right:0;background:var(--bg2);
+    border-top:1px solid var(--line);padding:10px 22px;display:none;align-items:center;gap:14px;
+    box-shadow:0 -6px 18px rgba(0,0,0,.25);z-index:20}
+  .playerbar.on{display:flex}
+  .playerbar .now{flex:1;min-width:0}
+  .playerbar .title{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .playerbar .sub{font-size:11px;color:var(--mut)}
+  .playerbar audio{width:420px;max-width:42vw}
+  .ppbtn{width:38px;height:38px;border-radius:50%;background:var(--acc2);color:#fff;
+    display:flex;align-items:center;justify-content:center}
+  .ppbtn svg{width:15px;height:15px;fill:#fff}
+
+  #lightbox{position:fixed;inset:0;background:rgba(8,9,12,.93);display:none;
+    align-items:center;justify-content:center;z-index:50;padding:30px}
+  #lightbox.on{display:flex}
+  #lightbox img{max-width:100%;max-height:100%;object-fit:contain}
+  #lightbox .lbinfo{position:absolute;bottom:18px;left:0;right:0;text-align:center;color:var(--mut);font-size:13px}
+  #lightbox .lbclose{position:absolute;top:18px;right:24px;font-size:28px;color:var(--mut)}
+  #lightbox .lbclose:hover{color:#fff}
+  #lightbox .lbnav{position:absolute;top:50%;transform:translateY(-50%);font-size:40px;color:var(--mut);
+    padding:14px 18px;user-select:none}
+  #lightbox .lbnav:hover{color:#fff}
+  #lightbox .lbprev{left:8px} #lightbox .lbnext{right:8px}
+
+  .empty,.busy{color:var(--mut);padding:48px 0;text-align:center}
+  .foot{color:var(--mut);font-size:12px;margin-top:30px;border-top:1px solid var(--line);padding-top:14px}
+  .foot a{color:var(--acc)}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="hero">
+    <h1>歧路旅人 · 素材画廊</h1>
+    <span class="sub" id="sub">OCTOPATH TRAVELER — Asset Gallery</span>
+  </header>
+
+  <div class="bar">
+    <div class="tabs" id="tabs"></div>
+    <div class="search"><input id="search" placeholder="搜索文件名…" autocomplete="off"></div>
+    <div class="info" id="info"></div>
+  </div>
+
+  <div id="main"><div class="busy">加载素材清单…</div></div>
+
+  <div class="foot">
+    <div>静态精选画廊 · 共 <span id="footimg">—</span> 张图片 / <span id="footaud">—</span> 首音频。
+    完整 6 万余文件请克隆仓库并运行 <code>server.py</code> 本地查看。</div>
+    <div style="margin-top:6px">素材版权归 Square Enix 所有，仅作展示与个人学习用途。</div>
+  </div>
+</div>
+
+<div class="playerbar" id="playerbar">
+  <button class="ppbtn" id="ppbtn" title="播放/暂停"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button>
+  <div class="now"><div class="title" id="nowtitle">—</div><div class="sub" id="nowsub"></div></div>
+  <audio id="audio" controls></audio>
+</div>
+
+<div id="lightbox">
+  <button class="lbclose" id="lbclose">&times;</button>
+  <button class="lbnav lbprev" id="lbprev">&#8249;</button>
+  <img id="lbimg" alt="">
+  <button class="lbnav lbnext" id="lbnext">&#8250;</button>
+  <div class="lbinfo" id="lbinfo"></div>
+</div>
+
+<script>
+"use strict";
+const $ = (s)=>document.querySelector(s);
+const M = null; let MAN = null;
+let TAB = "characters", Q = "";
+let VIEW = [];      // current image list shown
+let LB = -1;        // lightbox index into VIEW
+let AQUEUE = [], AIDX = -1;
+
+async function init(){
+  try{
+    const r = await fetch("manifest.json");
+    if(!r.ok) throw new Error(r.status);
+    MAN = await r.json();
+  }catch(e){
+    $("#main").innerHTML = `<div class="empty">无法加载 manifest.json：${esc(e.message)}。<br>请先运行 <code>python build.py</code>。</div>`;
+    return;
+  }
+  $("#sub").textContent = `${MAN.subtitle} · ${MAN.generated}`;
+  $("#footimg").textContent = MAN.images.length.toLocaleString();
+  $("#footaud").textContent = (MAN.audio?.bgm?.length||0).toLocaleString();
+  buildTabs();
+  $("#search").oninput = (e)=>{ Q = e.target.value.trim().toLowerCase(); render(); };
+  selectTab(TAB);
+}
+
+function buildTabs(){
+  const wrap = $("#tabs");
+  const imgTotal = MAN.images.length;
+  let html = "";
+  // image sections + an "all" aggregate
+  html += `<button class="tab" data-tab="__all">全部图片<span class="n">${imgTotal}</span></button>`;
+  for(const s of MAN.sections){
+    html += `<button class="tab" data-tab="${s.id}">${esc(s.name)}<span class="n">${s.count}</span></button>`;
+  }
+  const bgmN = MAN.audio?.bgm?.length||0;
+  html += `<button class="tab" data-tab="__bgm">背景音乐 BGM<span class="n">${bgmN}</span></button>`;
+  if(MAN.video?.length) html += `<button class="tab" data-tab="__video">视频 Video<span class="n">${MAN.video.length}</span></button>`;
+  wrap.innerHTML = html;
+  wrap.querySelectorAll(".tab").forEach(t=> t.onclick = ()=> selectTab(t.dataset.tab));
+}
+function selectTab(id){ TAB = id; Q="";
+  $("#search").value=""; $("#search").placeholder = id.startsWith("__") ? "搜索…" : "搜索本分类文件名…";
+  document.querySelectorAll("#tabs .tab").forEach(t=> t.classList.toggle("active", t.dataset.tab===id));
+  render();
+}
+
+function esc(s){ return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+function render(){
+  const m = $("#main");
+  if(TAB === "__bgm") return renderAudio();
+  if(TAB === "__video") return renderVideo();
+  // images
+  let list = MAN.images;
+  if(TAB !== "__all") list = list.filter(x=>x.s===TAB);
+  if(Q) list = list.filter(x=> (x.rel||x.name).toLowerCase().includes(Q));
+  $("#info").textContent = `${list.length} 张`;
+  if(!list.length){ m.innerHTML = `<div class="empty">无结果</div>`; VIEW=[]; return; }
+  VIEW = list;
+  // cap rendered nodes for performance on huge lists
+  const CAP = 600;
+  const shown = list.slice(0, CAP);
+  const page = (window.scrollY||0);
+  m.innerHTML = `<div class="grid">` + shown.map((it,i)=>{
+    return `<div class="card" data-i="${i}" title="${esc(it.rel||it.name)}">
+      <div class="thumb"><img loading="lazy" src="${esc(it.thumb)}" alt=""></div>
+      <div class="meta"><div class="fname">${esc(it.name)}</div>
+      <div class="fdim">${it.w?it.w+"×"+it.h:""}</div></div></div>`;
+  }).join("") + `</div>` +
+    (list.length>CAP?`<div class="info" style="margin:14px">仅显示前 ${CAP} 张，请用搜索缩小范围（共 ${list.length} 张）</div>`:"");
+  m.querySelectorAll(".card").forEach(c=> c.onclick = ()=> openLB(parseInt(c.dataset.i,10)));
+  window.scrollTo(0,0);
+}
+
+function openLB(i){
+  LB = i; updateLB(); $("#lightbox").classList.add("on");
+}
+function updateLB(){
+  const it = VIEW[LB]; if(!it) return;
+  $("#lbimg").src = it.full;
+  $("#lbinfo").textContent = `${it.name}  ·  ${it.w?it.w+"×"+it.h:""}  ·  ${LB+1}/${VIEW.length}`;
+}
+$("#lbclose").onclick = ()=> $("#lightbox").classList.remove("on");
+$("#lbprev").onclick = ()=>{ if(LB>0){LB--;updateLB();} };
+$("#lbnext").onclick = ()=>{ if(LB<VIEW.length-1){LB++;updateLB();} };
+document.addEventListener("keydown",(e)=>{
+  if(!$("#lightbox").classList.contains("on")) return;
+  if(e.key==="Escape") $("#lbclose").click();
+  else if(e.key==="ArrowLeft") $("#lbprev").click();
+  else if(e.key==="ArrowRight") $("#lbnext").click();
+});
+
+function renderAudio(){
+  const list = (MAN.audio?.bgm||[]);
+  const f = Q ? list.filter(x=>x.name.toLowerCase().includes(Q)) : list;
+  $("#info").textContent = `${f.length} 首`;
+  AQUEUE = f;
+  const CAP = 400; const shown = f.slice(0,CAP);
+  $("#main").innerHTML = `<div class="tracks">` + shown.map((it,i)=>`
+    <div class="track" data-i="${i}">
+      <button class="playbtn" title="播放"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button>
+      <span class="idx">${esc(it.name.replace(/\.wav$/,""))}</span>
+      <span class="nm">${esc(it.name)}</span>
+    </div>`).join("") + `</div>` +
+    (f.length>CAP?`<div class="info" style="margin:14px">仅显示前 ${CAP} 首，请搜索（共 ${f.length} 首）</div>`:"");
+  $("#main").querySelectorAll(".track").forEach(t=> t.onclick = ()=> playA(parseInt(t.dataset.i,10)));
+}
+const audioEl = $("#audio");
+function playA(i){
+  if(i<0||i>=AQUEUE.length) return;
+  AIDX = i; const it = AQUEUE[i];
+  audioEl.src = it.src; audioEl.play().catch(()=>{});
+  $("#nowtitle").textContent = it.name;
+  $("#nowsub").textContent = `${i+1}/${AQUEUE.length}`;
+  $("#playerbar").classList.add("on");
+  $("#main").querySelectorAll(".track").forEach((el,k)=> el.classList.toggle("playing", k===i));
+}
+audioEl.addEventListener("ended", ()=>{ if(AIDX+1<AQUEUE.length) playA(AIDX+1); });
+$("#ppbtn").onclick = ()=>{ if(audioEl.paused) audioEl.play(); else audioEl.pause(); };
+
+function renderVideo(){
+  const v = MAN.video||[];
+  if(!v.length){ $("#main").innerHTML = `<div class="empty">无视频</div>`; return; }
+  $("#info").textContent = `${v.length} 个`;
+  $("#main").innerHTML = v.map(it=>`
+    <div class="videowrap" style="margin-bottom:26px">
+      <video controls preload="none" poster="${esc(it.poster||"")}" src="${esc(it.src)}"></video>
+      <div class="videoinfo"><b>${esc(it.name)}</b></div>
+    </div>`).join("");
+}
+
+init();
+</script>
+</body>
+</html>
